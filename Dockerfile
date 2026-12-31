@@ -38,7 +38,6 @@ RUN dpkg -i /libgl1-mesa-dri.deb \
     # Create flaresolverr user
     && useradd --home-dir /app --shell /bin/sh flaresolverr \
     && mv /usr/bin/chromedriver chromedriver \
-    && chown -R flaresolverr:flaresolverr . \
     # Create config dir
     && mkdir /config \
     && chown flaresolverr:flaresolverr /config
@@ -49,12 +48,17 @@ RUN pip install -r requirements.txt \
     # Remove temporary files
     && rm -rf /root/.cache
 
-USER flaresolverr
-
-RUN mkdir -p "/app/.config/chromium/Crash Reports/pending"
-
 COPY src .
 COPY package.json ../
+
+# Set driver ownership after the final copy and verify access as the runtime user.
+RUN chown flaresolverr:flaresolverr /app /app/chromedriver \
+    && chmod 0755 /app/chromedriver
+
+USER flaresolverr
+
+RUN test -w /app/chromedriver && test -x /app/chromedriver \
+    && mkdir -p "/app/.config/chromium/Crash Reports/pending"
 
 EXPOSE 8191
 EXPOSE 8192
